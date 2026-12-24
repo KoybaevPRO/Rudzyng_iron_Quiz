@@ -1,0 +1,22 @@
+[
+  {
+    "MissionId": 1,
+    "NameMission": "Горное село",
+    "DescriptionMission": "Животные, природа и быт горного села"
+  },
+  {
+    "MissionId": 2,
+    "NameMission": "У очага",
+    "DescriptionMission": "Еда, посуда и кухонные принадлежности"
+  },
+  {
+    "MissionId": 3,
+    "NameMission": "Лесное озеро",
+    "DescriptionMission": "Лесные звери, птицы и пейзаж у воды"
+  },
+  {
+    "MissionId": 4,
+    "NameMission": "Детская",
+    "DescriptionMission": "Игрушки, одежда и мебель в комнате"
+  }
+]

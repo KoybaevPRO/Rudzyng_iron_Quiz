@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff7eb">
+<link rel="icon" href="{{url_for('static',filename='fox.svg')}}">
+<title>Зоркий лис · Ирон ӕвзаг</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='game.css') }}">
+<script defer src="{{ url_for('static',filename='game.js') }}"></script>
+</head>
+<body>
+{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#{{ name }}"/></svg>{% endmacro %}
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="minus" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/></symbol>
+<symbol id="map" viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2zM16 10l5 5m0-5-5 5"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.2 9a3 3 0 1 1 4.2 2.7Q12 12.4 12 14m0 3v.2"/></symbol>
+<symbol id="hint" viewBox="0 0 24 24"><path d="M9 18c0-3-3-3-3-7a6 6 0 0 1 12 0c0 4-3 4-3 7zM10 21h4m-2-20v1M4 4l1 1M1 11h2m18 0h2m-4-6 1-1"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+</svg>
+{% macro token() %}<input type="hidden" name="csrf" value="{{s.csrf}}"><input type="hidden" name="revision" value="{{s.revision}}">{% endmacro %}
+{% macro image(n) %}<img src="{{url_for('static',filename=n|string+'.webp')}}" class="art art{{n}}" alt="" draggable="false">{% endmacro %}
+{% set done = g.seconds is not none %}
+{% set solved = g.hits|length > g.index %}
+{% set count = g.order|length %}
+{% set box = [12,96,1512,756] if m.scene==1 else [0,0,1774,887] %}
+<main data-scene="{{m.scene}}" data-index="{{g.index}}" data-status="{{ 'done' if done else 'yes' if solved else 'miss' if g.miss else 'play' }}">
+<header>
+<div class="brand"><i class="fox"></i>Зоркий лис</div>
+<nav>
+<button data-open="places">{{icon('map')}} Локации</button>
+<button id="soundBtn" aria-label="Выключить звук">{{icon('sound')}}</button>
+<button data-open="rules" aria-label="Как играть">{{icon('help')}}</button>
+</nav>
+</header>
+{% if s.player %}<div class="profile">{{s.player.name}} · Рудзынг{% if s.player.points is not none %} · {{s.player.points}} б.{% endif %}</div>{% endif %}
+{% if s.warning %}<div class="profile">{{s.warning}}</div>{% endif %}
+<form method="post" action="{{url_for('play')}}" id="game">
+{{token()}}
+<div class="window">
+<div class="scroll">
+<div class="landscape">
+{{image(m.scene)}}
+<svg id="field" viewBox="{{box|join(' ')}}" aria-label="{{m.name}}. Найди предмет на картинке" role="group">
+{% for obj in scene["items"] %}
+{% set a=obj[2] %}{% set ru=obj[1] %}
+<rect class="focus" x="{{a[0]}}" y="{{a[1]}}" width="{{a[2]-a[0]}}" height="{{a[3]-a[1]}}" role="button" aria-label="{{ru}}" tabindex="{{-1 if solved else 0}}"/>
+{% endfor %}
+{% if solved or g.help==2 %}
+{% set a=g.area if solved and g.area else target[2] %}
+<ellipse class="ring {{'win' if solved}}" cx="{{(a[0]+a[2])/2}}" cy="{{(a[1]+a[3])/2}}" rx="{{(a[2]-a[0])/2+9}}" ry="{{(a[3]-a[1])/2+9}}"/>
+{% endif %}
+{% if g.miss %}<g class="cross" transform="translate({{g.miss[0]}} {{g.miss[1]}})"><circle r="23"/><path d="M-8-8L8 8M-8 8L8-8"/></g>{% endif %}
+</svg>
+</div>
+</div>
+<button id="zoomBtn" type="button" aria-label="Увеличить картинку">{{icon('zoom')}}</button>
+</div>
+<div class="pan-tip">↔ &nbsp; Двигай картинку пальцем</div>
+<div class="tray">
+<div class="place"><strong>{{m.name}}</strong>
+<div class="progress"><progress value="{{g.index+1}}" max="{{count}}"></progress>{{g.index+1}} / {{count}}</div></div>
+<div class="task" aria-live="polite">
+<span>{{'Верно! ' + target[1]|capitalize if solved else target[1]|capitalize if g.help else 'Найди на картинке'}}</span>
+<h1 lang="os" class="{{'long' if target[0]|length>10}}">{{target[0]}}</h1>
+</div>
+<div class="action">
+{% if done %}<button type="button" data-open="result" class="pill">Итоги →</button>
+{% elif solved %}<button class="pill next" type="submit" name="action" value="next">Дальше →</button>
+{% else %}<button class="pill" type="submit" name="action" value="hint">{{icon('hint')}}{{'К предмету' if g.help==2 else 'Показать' if g.help else 'Подсказка'}}</button>{% endif %}
+</div>
+</div>
+{% if g.miss %}<div class="notice" role="status">{{g.miss[2]}}</div>{% endif %}
+</form>
+<dialog id="places"><button class="close" aria-label="Закрыть">×</button>
+<h2>Локации</h2>
+<form method="post" action="{{url_for('play')}}" class="locations">
+{{token()}}<input type="hidden" name="action" value="open">
+{% for id,entry in missions.items() %}
+{% set saved=s.games.get(id|string) %}
+<button type="submit" name="mid" value="{{id}}" class="{{'current' if g.mission==id}}">
+<span class="thumb">{{image(entry.scene)}}</span><b>{{entry.name}}</b>
+<small>{{saved.hits|length if saved else 0}} / {{entry.tasks|length}}{% if s.best.get(id|string) %} · Рекорд {{s.best[id|string]}}/3{% endif %}</small>
+</button>{% endfor %}
+</form></dialog>
+<dialog id="rules"><button class="close" aria-label="Закрыть">×</button><h2>Как играть</h2>
+<p>Прочитай слово на иронском и нажми на предмет. Если таких предметов несколько, подойдёт любой. На телефоне двигай панораму пальцем или нажми на лупу, чтобы увидеть её целиком.</p>
+<p>«Подсказка» откроет перевод. Нажми «Показать», чтобы увидеть предмет. Лупа увеличит картинку, её можно перетаскивать.</p>
+<p>Без подсказок ты получишь 3 балла. За помощь с одним или двумя словами — 2 балла. С тремя и больше — 1 балл. Ошибки баллы не отнимают.</p>
+<p>На клавиатуре используй Tab и Enter. Нажми пробел для следующего слова.</p>
+<button class="pill closeRules">Понятно</button></dialog>
+{% if done %}
+<dialog id="result"><button class="close" aria-label="Закрыть">×</button>
+<i class="fox"></i><h2>Все слова найдены!</h2>
+<div class="stars" aria-label="{{points}} из 3">{% for n in range(3) %}<span class="{{'gold' if n<points}}">★</span>{% endfor %}</div>
+<p>Найдено {{count}} из {{count}} · {{g.seconds}} с<br>Подсказок — {{g.hints}} · Промахов — {{g.mistakes}}</p>
+{% if g.sync=='saved' %}<p>Рудзынг принял результат. +{{points}} б.</p>
+{% elif g.sync in ['sending','unknown'] %}<p>Подтверждение от Рудзынга пока не получено. Проверь профиль на портале.</p>
+{% elif g.sync=='pending' %}
+<form method="post" action="{{url_for('login')}}" class="login">{{token()}}
+<b>Войди в Рудзынг, чтобы сохранить баллы</b>
+{% if request.args.get('failed') %}<span role="alert">Вход не удался. Проверь данные и попробуй снова.</span>{% endif %}
+<input name="login" aria-label="Логин" autocomplete="username" placeholder="Логин" required maxlength="256">
+<input name="password" aria-label="Пароль" type="password" autocomplete="current-password" required maxlength="1024" placeholder="Пароль">
+<button class="pill">Войти</button>
+</form>{% endif %}
+{% if not s.player %}<a href="{{register}}" target="_blank" rel="noopener noreferrer">Регистрация в Рудзынге ↗</a>{% endif %}
+<div class="result-actions"><form method="post" action="{{url_for('play')}}">{{token()}}<button name="action" value="replay">Ещё раз</button></form><button class="pill" data-open="places">Локации →</button></div>
+</dialog>{% endif %}
+</main>
+</body></html>
